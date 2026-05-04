@@ -1,4 +1,6 @@
-import React from 'react';
+"use client";
+
+import React, { useEffect, useState } from 'react';
 import { Sidebar } from '@/components/skit/layouts/Sidebar';
 import { StatCard } from '@/components/skit/ui/StatCard';
 import { 
@@ -7,20 +9,38 @@ import {
   Package, 
   Wallet, 
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  Loader2
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-
-// Dummy Data
-const summary = {
-  monthlyIncome: "Rp 124.500.000",
-  monthlyExpense: "Rp 45.200.000",
-  totalStock: "1,240 Pcs",
-  netProfit: "Rp 79.300.000"
-};
+import { getDashboardSummary } from '@/lib/supabase/actions';
+import { toast } from 'sonner';
 
 export default function Dashboard() {
+  const [summary, setSummary] = useState({
+    monthlyIncome: 0,
+    monthlyExpense: 0,
+    totalStock: 0,
+    netProfit: 0
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchSummary() {
+      try {
+        setLoading(true);
+        const data = await getDashboardSummary();
+        setSummary(data);
+      } catch (error) {
+        console.error(error);
+        toast.error('Failed to load dashboard summary');
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchSummary();
+  }, []);
   return (
     <div className="flex min-h-screen bg-black">
       <Sidebar />
@@ -51,27 +71,27 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           <StatCard 
             title="Monthly Income"
-            value={summary.monthlyIncome}
+            value={loading ? '...' : `Rp ${summary.monthlyIncome.toLocaleString()}`}
             icon={TrendingUp}
             trend={{ value: "12%", isUp: true }}
             description="Since last month"
           />
           <StatCard 
             title="Monthly Expense"
-            value={summary.monthlyExpense}
+            value={loading ? '...' : `Rp ${summary.monthlyExpense.toLocaleString()}`}
             icon={TrendingDown}
             trend={{ value: "4%", isUp: false }}
             description="Since last month"
           />
           <StatCard 
             title="Total Stock"
-            value={summary.totalStock}
+            value={loading ? '...' : `${summary.totalStock.toLocaleString()} Pcs`}
             icon={Package}
             description="Across all locations"
           />
           <StatCard 
             title="Net Profit"
-            value={summary.netProfit}
+            value={loading ? '...' : `Rp ${summary.netProfit.toLocaleString()}`}
             icon={Wallet}
             trend={{ value: "18%", isUp: true }}
             description="Operational profit"

@@ -16,7 +16,7 @@ import {
   Search, 
   MoreVertical, 
   Package,
-  ArrowUpDown
+  Loader2
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -30,52 +30,55 @@ import { Label } from '@/components/ui/label';
 import { trackEvent } from '@/lib/analytics';
 import { Product } from '@/types';
 import { toast } from 'sonner';
-
-// Dummy Data
-const DUMMY_PRODUCTS: Product[] = [
-  {
-    id: '1',
-    sku: 'SKIT-TS-BLK-L',
-    name: 'Technical Tee - Obsidian Black',
-    hpp: 125000,
-    selling_price: 299000,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    sku: 'SKIT-SH-ZNC-M',
-    name: 'Performance Shorts - Zinc Grey',
-    hpp: 150000,
-    selling_price: 349000,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  }
-];
+import { getProducts, createProduct } from '@/lib/supabase/actions';
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>(DUMMY_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleAddProduct = (e: React.FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  async function fetchProducts() {
+    try {
+      setLoading(true);
+      const data = await getProducts();
+      setProducts(data);
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to fetch products. Check Supabase config.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const handleAddProduct = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
     
-    const newProduct: Product = {
-      id: Math.random().toString(36).substr(2, 9),
-      sku: formData.get('sku') as string,
-      name: formData.get('name') as string,
-      hpp: Number(formData.get('hpp')),
-      selling_price: Number(formData.get('selling_price')),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    try {
+      const newProduct = await createProduct({
+        sku: formData.get('sku') as string,
+        name: formData.get('name') as string,
+        hpp: Number(formData.get('hpp')),
+        selling_price: Number(formData.get('selling_price')),
+      });
 
-    setProducts([...products, newProduct]);
-    setIsAddDialogOpen(false);
-    
-    trackEvent('add_product', { sku: newProduct.sku, name: newProduct.name });
-    toast.success('Product added successfully');
+      setProducts([newProduct, ...products]);
+      setIsAddDialogOpen(false);
+      
+      trackEvent('add_product', { sku: newProduct.sku, name: newProduct.name });
+      toast.success('Product added to database');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to add product');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -132,8 +135,8 @@ export default function ProductsPage() {
                     <Label htmlFor="hpp" className="text-zinc-400">HPP (Cost)</Label>
                     <Input id="hpp" name="hpp" type="number" placeholder="Rp" className="bg-white/5 border-white/5 rounded-xl h-12" required />
                   </div>
-                  <Button type="submit" className="w-full h-12 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 mt-4">
-                    Create Product
+                  <Button type="submit" disabled={isSubmitting} className="w-full h-12 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 mt-4">
+                    {isSubmitting ? <Loader2 className="animate-spin" /> : 'Create Product'}
                   </Button>
                 </form>
               </DialogContent>
@@ -153,7 +156,14 @@ export default function ProductsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.map((product) => (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-20 text-center">
+                    <Loader2 className="mx-auto animate-spin text-zinc-500" size={32} />
+                    <p className="text-zinc-500 mt-4 font-medium">Synchronizing with Supabase...</p>
+                  </TableCell>
+                </TableRow>
+              ) : products.map((product) => (
                 <TableRow key={product.id} className="hover:bg-white/5 border-white/5 group transition-colors">
                   <TableCell className="font-mono text-xs text-zinc-500 py-6 px-8 uppercase tracking-tighter">
                     {product.sku}
@@ -167,10 +177,10 @@ export default function ProductsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right py-6 text-zinc-400">
-                    Rp {product.hpp.toLocaleString()}
+                    Rp {Number(product.hpp).toLocaleString()}
                   </TableCell>
                   <TableCell className="text-right py-6 font-bold text-white">
-                    Rp {product.selling_price.toLocaleString()}
+                    Rp {Number(product.selling_price).toLocaleString()}
                   </TableCell>
                   <TableCell className="text-right py-6 px-8">
                     <button className="p-2 hover:bg-white/10 rounded-lg text-zinc-500 hover:text-white transition-colors">
@@ -182,7 +192,7 @@ export default function ProductsPage() {
             </TableBody>
           </Table>
           
-          {products.length === 0 && (
+          {!loading && products.length === 0 && (
             <div className="p-20 text-center">
               <Package className="mx-auto text-zinc-800 mb-4" size={48} />
               <p className="text-zinc-500 font-medium">No products found. Start by adding one.</p>

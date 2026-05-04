@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sidebar } from '@/components/skit/layouts/Sidebar';
 import { 
   Table, 
@@ -16,45 +16,44 @@ import {
   Search, 
   Database,
   ArrowRightLeft,
-  Warehouse
+  Warehouse,
+  Loader2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { trackEvent } from '@/lib/analytics';
-import { Inventory } from '@/types';
+import { Inventory, Product } from '@/types';
 import { cn } from '@/lib/utils';
+import { getInventory, updateStock } from '@/lib/supabase/actions';
+import { toast } from 'sonner';
 
-const DUMMY_INVENTORY: (Inventory & { productName: string, sku: string })[] = [
-  {
-    id: '1',
-    product_id: 'p1',
-    productName: 'Technical Tee - Obsidian Black',
-    sku: 'SKIT-TS-BLK-L',
-    location: 'Gudang A',
-    quantity: 450,
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    product_id: 'p1',
-    productName: 'Technical Tee - Obsidian Black',
-    sku: 'SKIT-TS-BLK-L',
-    location: 'Gudang B',
-    quantity: 120,
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    product_id: 'p2',
-    productName: 'Performance Shorts - Zinc Grey',
-    sku: 'SKIT-SH-ZNC-M',
-    location: 'Konveksi',
-    quantity: 340,
-    updated_at: new Date().toISOString(),
-  }
-];
+type InventoryWithProduct = Inventory & { products: Product };
 
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState(DUMMY_INVENTORY);
+  const [inventory, setInventory] = useState<InventoryWithProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchInventory();
+  }, []);
+
+  async function fetchInventory() {
+    try {
+      setLoading(true);
+      const data = await getInventory();
+      setInventory(data as any);
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to fetch inventory');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const locationCounts = {
+    'Gudang A': inventory.filter(i => i.location === 'Gudang A').reduce((acc, curr) => acc + curr.quantity, 0),
+    'Gudang B': inventory.filter(i => i.location === 'Gudang B').reduce((acc, curr) => acc + curr.quantity, 0),
+    'Konveksi': inventory.filter(i => i.location === 'Konveksi').reduce((acc, curr) => acc + curr.quantity, 0),
+  };
 
   return (
     <div className="flex min-h-screen bg-black text-white">
@@ -94,21 +93,21 @@ export default function InventoryPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {[
-            { name: 'Gudang A', icon: Warehouse, count: 570 },
-            { name: 'Gudang B', icon: Warehouse, count: 120 },
-            { name: 'Konveksi', icon: Database, count: 340 },
+            { name: 'Gudang A', icon: Warehouse, count: locationCounts['Gudang A'] },
+            { name: 'Gudang B', icon: Warehouse, count: locationCounts['Gudang B'] },
+            { name: 'Konveksi', icon: Database, count: locationCounts['Konveksi'] },
           ].map((loc) => (
             <div key={loc.name} className="p-8 bg-zinc-900/40 border border-white/5 rounded-[2.5rem] backdrop-blur-xl group hover:border-white/20 transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="p-3 bg-white/5 rounded-2xl border border-white/5 group-hover:bg-white group-hover:text-black transition-all">
                   <loc.icon size={24} />
                 </div>
-                <span className="text-3xl font-bold text-white">{loc.count}</span>
+                <span className="text-3xl font-bold text-white">{loading ? '...' : loc.count}</span>
               </div>
               <p className="text-zinc-500 font-bold uppercase tracking-widest text-[10px]">{loc.name}</p>
               <div className="mt-4 h-1 w-full bg-white/5 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-white rounded-full" 
+                  className="h-full bg-white rounded-full transition-all duration-700" 
                   style={{ width: `${(loc.count / 1000) * 100}%` }}
                 />
               </div>
@@ -128,13 +127,20 @@ export default function InventoryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {inventory.map((item) => (
-                <TableRow key={item.id} className="hover:bg-white/5 border-white/5 transition-colors">
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-20 text-center">
+                    <Loader2 className="mx-auto animate-spin text-zinc-500" size={32} />
+                    <p className="text-zinc-500 mt-4 font-medium">Syncing Stock Levels...</p>
+                  </TableCell>
+                </TableRow>
+              ) : inventory.map((item) => (
+                <TableRow key={item.id} className="hover:bg-white/5 border-white/5 transition-colors group">
                   <TableCell className="font-mono text-xs text-zinc-500 py-6 px-8 uppercase tracking-tighter">
-                    {item.sku}
+                    {item.products?.sku}
                   </TableCell>
                   <TableCell className="py-6">
-                    <span className="font-bold text-white">{item.productName}</span>
+                    <span className="font-bold text-white">{item.products?.name}</span>
                   </TableCell>
                   <TableCell className="py-6">
                     <span className={cn(
