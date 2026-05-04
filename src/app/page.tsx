@@ -1,63 +1,147 @@
-import Image from "next/image";
+import React from 'react';
+import { Sidebar } from '@/components/skit/layouts/Sidebar';
+import { StatCard } from '@/components/skit/ui/StatCard';
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  Package, 
+  Wallet, 
+  ArrowUpRight,
+  ArrowDownRight
+} from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
-export default function Home() {
+// Dummy Data
+const summary = {
+  monthlyIncome: "Rp 124.500.000",
+  monthlyExpense: "Rp 45.200.000",
+  totalStock: "1,240 Pcs",
+  netProfit: "Rp 79.300.000"
+};
+
+export default function Dashboard() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-screen bg-black">
+      <Sidebar />
+      
+      <main className="flex-1 p-8 lg:p-12 overflow-y-auto">
+        <header className="mb-10">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight text-white mb-1">
+                Overview
+              </h2>
+              <p className="text-zinc-500 font-medium">
+                Sistem Manajemen Internal SKIT
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <div className="px-4 py-2 bg-zinc-900 border border-white/5 rounded-2xl flex items-center gap-2">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                <span className="text-xs font-bold text-zinc-300 uppercase tracking-widest">
+                  Live System
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          <StatCard 
+            title="Monthly Income"
+            value={summary.monthlyIncome}
+            icon={TrendingUp}
+            trend={{ value: "12%", isUp: true }}
+            description="Since last month"
+          />
+          <StatCard 
+            title="Monthly Expense"
+            value={summary.monthlyExpense}
+            icon={TrendingDown}
+            trend={{ value: "4%", isUp: false }}
+            description="Since last month"
+          />
+          <StatCard 
+            title="Total Stock"
+            value={summary.totalStock}
+            icon={Package}
+            description="Across all locations"
+          />
+          <StatCard 
+            title="Net Profit"
+            value={summary.netProfit}
+            icon={Wallet}
+            trend={{ value: "18%", isUp: true }}
+            description="Operational profit"
+            className="bg-zinc-100 dark:bg-white text-zinc-950"
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="p-8 bg-zinc-900/40 border border-white/5 rounded-[2.5rem] backdrop-blur-xl">
+              <h3 className="text-xl font-bold text-white mb-6">Recent Transactions</h3>
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors group cursor-pointer">
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "p-3 rounded-xl",
+                        i === 2 ? "bg-rose-500/10 text-rose-500" : "bg-emerald-500/10 text-emerald-500"
+                      )}>
+                        {i === 2 ? <ArrowDownRight size={20} /> : <ArrowUpRight size={20} />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-white">Order #SKIT-00{i}</p>
+                        <p className="text-xs text-zinc-500">Sales • 04 Mei 2026</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className={cn(
+                        "font-bold",
+                        i === 2 ? "text-rose-400" : "text-emerald-400"
+                      )}>
+                        {i === 2 ? '-' : '+'} Rp 1.450.000
+                      </p>
+                      <p className="text-xs text-zinc-500">Completed</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <div className="p-8 bg-zinc-900/40 border border-white/5 rounded-[2.5rem] backdrop-blur-xl">
+              <h3 className="text-xl font-bold text-white mb-6">Inventory Status</h3>
+              <div className="space-y-6">
+                {[
+                  { name: "Gudang A", val: 450, color: "bg-white" },
+                  { name: "Gudang B", val: 320, color: "bg-zinc-500" },
+                  { name: "Konveksi", val: 470, color: "bg-zinc-700" }
+                ].map((loc) => (
+                  <div key={loc.name} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-400 font-medium">{loc.name}</span>
+                      <span className="text-white font-bold">{loc.val} Pcs</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                      <div 
+                        className={cn("h-full rounded-full transition-all duration-1000", loc.color)}
+                        style={{ width: `${(loc.val / 500) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Separator className="my-8 bg-white/5" />
+              <button className="w-full py-4 bg-white text-black font-bold rounded-2xl hover:bg-zinc-200 transition-colors">
+                Manage Inventory
+              </button>
+            </div>
+          </div>
         </div>
       </main>
     </div>
