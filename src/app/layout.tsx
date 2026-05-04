@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Geist } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+import { Toaster } from "@/components/ui/sonner";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -23,10 +22,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", "antialiased", "dark", jakarta.variable, "font-sans", geist.variable)}
+      className={cn("h-full", "antialiased", "dark", jakarta.variable)}
     >
       <body className="min-h-full bg-background text-foreground font-sans">
         {children}
+        <Toaster position="top-right" expand={false} richColors />
       </body>
     </html>
   );
